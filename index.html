@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>승강기기능사 필기 모의시험</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f0f4f8; color: #2d3748; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* LOGIN SCREEN */
+  #loginScreen { justify-content: center; align-items: center; background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%); }
+  .login-box { background: white; border-radius: 16px; padding: 48px 40px; width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .login-box h1 { font-size: 1.6rem; color: #1a365d; text-align: center; margin-bottom: 6px; }
+  .login-box .subtitle { text-align: center; color: #718096; font-size: 0.9rem; margin-bottom: 32px; }
+  .login-box .info-row { display: flex; gap: 12px; margin-bottom: 20px; font-size: 0.85rem; color: #4a5568; background: #ebf8ff; padding: 12px 16px; border-radius: 8px; }
+  .login-box .info-row span { font-weight: 600; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 0.9rem; font-weight: 600; color: #4a5568; margin-bottom: 8px; }
+  .form-group input { width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem; transition: border-color 0.2s; }
+  .form-group input:focus { outline: none; border-color: #2b6cb0; }
+  .btn-start { width: 100%; padding: 14px; background: #2b6cb0; color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-top: 8px; }
+  .btn-start:hover { background: #1a365d; }
+  .btn-history { width: 100%; padding: 12px; background: transparent; color: #2b6cb0; border: 2px solid #2b6cb0; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-top: 10px; }
+  .btn-history:hover { background: #2b6cb0; color: white; }
+
+  /* EXAM SCREEN */
+  #examScreen { background: #f0f4f8; }
+  .exam-header { background: #1a365d; color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .exam-header .user-info { font-size: 0.9rem; }
+  .exam-header .user-info strong { font-size: 1rem; }
+  .timer-box { background: #2b6cb0; border-radius: 8px; padding: 8px 20px; text-align: center; }
+  .timer-box .timer-label { font-size: 0.7rem; opacity: 0.8; }
+  .timer-box .timer-val { font-size: 1.4rem; font-weight: 700; letter-spacing: 2px; }
+  .timer-box.warning { background: #c53030; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+  .progress-bar-wrap { height: 6px; background: #bee3f8; }
+  .progress-bar { height: 100%; background: #2b6cb0; transition: width 0.3s; }
+
+  .exam-body { flex: 1; padding: 24px; max-width: 800px; margin: 0 auto; width: 100%; }
+  .q-counter { font-size: 0.85rem; color: #718096; margin-bottom: 8px; }
+  .q-card { background: white; border-radius: 12px; padding: 28px 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 20px; }
+  .q-num { display: inline-block; background: #2b6cb0; color: white; border-radius: 6px; padding: 2px 10px; font-size: 0.85rem; font-weight: 700; margin-bottom: 14px; }
+  .q-text { font-size: 1.05rem; line-height: 1.7; color: #2d3748; margin-bottom: 24px; }
+  .q-figure-note { background: #fffbeb; border: 1px solid #f6e05e; border-radius: 6px; padding: 8px 12px; font-size: 0.85rem; color: #744210; margin-bottom: 16px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.15s; text-align: left; background: white; font-size: 0.95rem; }
+  .option-btn:hover { border-color: #2b6cb0; background: #ebf8ff; }
+  .option-btn.selected { border-color: #2b6cb0; background: #ebf8ff; }
+  .option-btn .opt-num { min-width: 28px; height: 28px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; transition: all 0.15s; }
+  .option-btn.selected .opt-num { background: #2b6cb0; color: white; }
+  .option-btn .opt-text { flex: 1; line-height: 1.5; }
+
+  .exam-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .btn-nav { padding: 10px 24px; border: 2px solid #2b6cb0; border-radius: 8px; background: white; color: #2b6cb0; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: all 0.2s; }
+  .btn-nav:hover:not(:disabled) { background: #2b6cb0; color: white; }
+  .btn-nav:disabled { opacity: 0.3; cursor: default; }
+  .btn-submit { padding: 12px 32px; background: #276749; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+  .btn-submit:hover { background: #1c4532; }
+
+  /* Q-MAP */
+  .q-map { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .q-map h3 { font-size: 0.9rem; color: #718096; margin-bottom: 12px; }
+  .q-map-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .q-dot { width: 32px; height: 32px; border-radius: 6px; border: 2px solid #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; color: #718096; background: white; }
+  .q-dot.answered { background: #2b6cb0; border-color: #2b6cb0; color: white; }
+  .q-dot.current { border-color: #d69e2e; box-shadow: 0 0 0 2px #f6e05e; }
+  .q-dot:hover { border-color: #2b6cb0; }
+
+  /* RESULT SCREEN */
+  #resultScreen { background: #f0f4f8; }
+  .result-header { background: #1a365d; color: white; padding: 24px; text-align: center; }
+  .result-header h2 { font-size: 1.5rem; }
+  .result-header .result-name { font-size: 1rem; opacity: 0.8; margin-top: 4px; }
+  .result-body { max-width: 860px; margin: 0 auto; padding: 24px; }
+  .score-card { background: white; border-radius: 12px; padding: 32px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 24px; }
+  .score-big { font-size: 4rem; font-weight: 700; color: #2b6cb0; }
+  .score-big span { font-size: 1.5rem; color: #718096; }
+  .score-detail { font-size: 1.1rem; color: #4a5568; margin-top: 8px; }
+  .pass-badge { display: inline-block; padding: 6px 20px; border-radius: 20px; font-weight: 700; margin-top: 12px; font-size: 1rem; }
+  .pass-badge.pass { background: #c6f6d5; color: #276749; }
+  .pass-badge.fail { background: #fed7d7; color: #c53030; }
+  .result-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-box { background: white; border-radius: 10px; padding: 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .stat-box .val { font-size: 2rem; font-weight: 700; }
+  .stat-box .lbl { font-size: 0.85rem; color: #718096; margin-top: 4px; }
+  .stat-box.correct .val { color: #276749; }
+  .stat-box.wrong .val { color: #c53030; }
+  .stat-box.score .val { color: #2b6cb0; }
+
+  .wrong-section h3 { font-size: 1.1rem; font-weight: 700; color: #1a365d; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+  .wrong-card { background: white; border-radius: 10px; padding: 22px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; border-left: 4px solid #c53030; }
+  .wrong-card .wc-num { font-size: 0.8rem; font-weight: 700; color: #c53030; margin-bottom: 8px; }
+  .wrong-card .wc-q { font-size: 0.95rem; line-height: 1.6; color: #2d3748; margin-bottom: 14px; }
+  .wrong-card .wc-opts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .wrong-card .wc-opt { padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; background: #f7fafc; border: 1px solid #e2e8f0; }
+  .wrong-card .wc-opt.my-ans { background: #fff5f5; border-color: #fc8181; color: #c53030; }
+  .wrong-card .wc-opt.correct-ans { background: #f0fff4; border-color: #68d391; color: #276749; font-weight: 600; }
+  .wrong-card .explanation { background: #ebf8ff; border-radius: 6px; padding: 12px 16px; font-size: 0.88rem; line-height: 1.6; color: #2c5282; }
+  .explanation-label { font-weight: 700; margin-bottom: 4px; }
+
+  .result-btns { display: flex; gap: 12px; margin: 24px 0; }
+  .result-btns button { flex: 1; padding: 14px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-retry { background: #2b6cb0; color: white; border: none; }
+  .btn-retry:hover { background: #1a365d; }
+  .btn-go-history { background: white; color: #2b6cb0; border: 2px solid #2b6cb0; }
+  .btn-go-history:hover { background: #ebf8ff; }
+
+  /* HISTORY SCREEN */
+  #historyScreen { background: #f0f4f8; }
+  .history-header { background: #1a365d; color: white; padding: 20px 24px; display: flex; align-items: center; gap: 16px; }
+  .history-header h2 { font-size: 1.3rem; flex: 1; }
+  .btn-back { padding: 8px 20px; background: transparent; color: white; border: 2px solid rgba(255,255,255,0.5); border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+  .btn-back:hover { background: rgba(255,255,255,0.1); }
+  .history-body { max-width: 860px; margin: 0 auto; padding: 24px; }
+  .history-empty { text-align: center; padding: 60px 20px; color: #718096; font-size: 1rem; }
+  .history-table { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .history-table table { width: 100%; border-collapse: collapse; }
+  .history-table th { background: #1a365d; color: white; padding: 14px 16px; text-align: left; font-size: 0.9rem; font-weight: 600; }
+  .history-table td { padding: 14px 16px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; vertical-align: middle; }
+  .history-table tr:last-child td { border-bottom: none; }
+  .history-table tr:hover td { background: #f7fafc; }
+  .badge-pass { background: #c6f6d5; color: #276749; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+  .badge-fail { background: #fed7d7; color: #c53030; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; }
+  .btn-del-history { padding: 12px 20px; background: #fff5f5; color: #c53030; border: 1px solid #fc8181; border-radius: 8px; cursor: pointer; font-size: 0.9rem; margin-top: 16px; }
+  .btn-del-history:hover { background: #fed7d7; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="screen active">
+  <div class="login-box">
+    <h1>⚡ 승강기기능사</h1>
+    <p class="subtitle">필기 모의시험 (2022년 2회 기출)</p>
+    <div class="info-row">
+      <span>📋 총 60문제</span>
+      <span>⏱ 60분</span>
+      <span>✅ 60점 이상 합격</span>
+    </div>
+    <div class="form-group">
+      <label>수험번호</label>
+      <input type="text" id="inputNumber" placeholder="수험번호를 입력하세요" />
+    </div>
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="inputName" placeholder="이름을 입력하세요" />
+    </div>
+    <button class="btn-start" onclick="startExam()">시험 시작</button>
+    <button class="btn-history" onclick="showHistory()">📊 성적 기록 보기</button>
+  </div>
+</div>
+
+<!-- EXAM SCREEN -->
+<div id="examScreen" class="screen">
+  <div class="exam-header">
+    <div class="user-info">
+      <div id="headerUser"></div>
+      <div style="font-size:0.75rem;opacity:0.7">승강기기능사 필기 모의시험</div>
+    </div>
+    <div class="timer-box" id="timerBox">
+      <div class="timer-label">남은 시간</div>
+      <div class="timer-val" id="timerDisplay">60:00</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="exam-body">
+    <div class="q-counter" id="qCounter"></div>
+    <div class="q-card">
+      <div class="q-num" id="qNum"></div>
+      <div class="q-text" id="qText"></div>
+      <div id="qFigureNote"></div>
+      <div class="options" id="qOptions"></div>
+    </div>
+    <div class="exam-nav">
+      <button class="btn-nav" id="btnPrev" onclick="navigate(-1)">◀ 이전</button>
+      <button class="btn-submit" id="btnSubmit" onclick="confirmSubmit()">📝 제출하기</button>
+      <button class="btn-nav" id="btnNext" onclick="navigate(1)">다음 ▶</button>
+    </div>
+    <div class="q-map">
+      <h3>문제 현황 (파란색: 답변 완료)</h3>
+      <div class="q-map-grid" id="qMapGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="resultScreen" class="screen">
+  <div class="result-header">
+    <h2>🎯 시험 결과</h2>
+    <div class="result-name" id="resultName"></div>
+  </div>
+  <div class="result-body">
+    <div class="score-card">
+      <div class="score-big" id="scoreBig"></div>
+      <div class="score-detail" id="scoreDetail"></div>
+      <div id="passBadge"></div>
+    </div>
+    <div class="result-stats">
+      <div class="stat-box correct"><div class="val" id="statCorrect"></div><div class="lbl">맞은 문제</div></div>
+      <div class="stat-box wrong"><div class="val" id="statWrong"></div><div class="lbl">틀린 문제</div></div>
+      <div class="stat-box score"><div class="val" id="statScore"></div><div class="lbl">점수</div></div>
+    </div>
+    <div class="result-btns">
+      <button class="btn-retry" onclick="retryExam()">🔄 다시 풀기</button>
+      <button class="btn-go-history" onclick="showHistory()">📊 성적 기록</button>
+    </div>
+    <div class="wrong-section" id="wrongSection"></div>
+  </div>
+</div>
+
+<!-- HISTORY SCREEN -->
+<div id="historyScreen" class="screen">
+  <div class="history-header">
+    <button class="btn-back" onclick="showScreen('loginScreen')">← 뒤로</button>
+    <h2>📊 성적 기록</h2>
+  </div>
+  <div class="history-body">
+    <div id="historyContent"></div>
+    <button class="btn-del-history" onclick="clearHistory()">🗑 성적 기록 전체 삭제</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "다음 중 카를 지지하는 카프레임(또는 카를)의 주요 구성요소가 아닌 것은?",
+    opts: ["상부틀", "카 바닥", "하부틀", "브레이스 로드"],
+    ans: 2,
+    exp: "카프레임(카를)의 주요 구성요소는 상부틀, 하부틀, 브레이스 로드(종틀)입니다. 카 바닥(카 플랫폼)은 카의 구성요소이지, 카프레임의 구성요소가 아닙니다."
+  },
+  {
+    q: "경사형 엘리베이터 안전기준에 따라 승강로 벽을 설계할 때 승강로 벽의 높이 기준은 경사 각도에 따라 달라지는데 그 기준의 경계가 되는 경사각도는 약 몇 도인가?",
+    opts: ["35", "40", "45", "50"],
+    ans: 3,
+    exp: "경사형 엘리베이터에서 승강로 벽 높이 기준의 경계가 되는 경사각도는 45°입니다. 45° 이하와 45° 초과로 구분하여 다른 기준을 적용합니다."
+  },
+  {
+    q: "엘리베이터 카에서 비상시 작동하는 비상등은 몇 [lx] 이상이어야 하는가?",
+    opts: ["2", "5", "10", "20"],
+    ans: 2,
+    exp: "엘리베이터 카의 비상등은 최소 5[lx] 이상의 조도를 제공해야 합니다. 이는 비상 시 승객이 안전하게 대피할 수 있도록 최소한의 시인성을 확보하기 위한 기준입니다."
+  },
+  {
+    q: "주로 1대의 엘리베이터를 운행할 경우 적용되는 방식으로 승강장의 누름 버튼을 상승용, 하강용의 양쪽 모두 동작이 가능한 방식이며, 상승 또는 하강으로의 진행방향에 승객이 합승을 원할 경우 합승 호출에 응답하면서 운전하는 방식은?",
+    opts: ["단식 자동식", "하강 승합 전자동식", "승합 전자동식", "홀 랜턴 방식"],
+    ans: 1,
+    exp: "단식 자동식(Simplex Automatic)은 1대의 엘리베이터 운행에 사용되며, 승강장 버튼이 상승·하강 양방향으로 동작하고 진행 방향의 합승 호출에 응답합니다."
+  },
+  {
+    q: "카 출입구의 하단에 설치하며 승강로와 카 바닥면의 간격을 일정치 이하로 유지함으로써, 카가 층과 층의 중간에 정지 시 승객이 아래층 방향의 엘리베이터 밖으로 나오려고 할 때 추락을 방지하는 것은?",
+    opts: ["가이드 슈", "에이프런", "하부체대", "브레이스 로드"],
+    ans: 2,
+    exp: "에이프런(Apron)은 카 출입구 하단에 설치되며, 카가 층 사이에 정지했을 때 승객의 추락을 방지하는 경사판입니다. 승강로와 카 바닥면 사이의 간격을 줄여줍니다."
+  },
+  {
+    q: "엘리베이터의 피트에서 행하는 점검사항이 아닌 것은?",
+    opts: ["파이널 리밋스위치 점검", "이동케이블 점검", "배수구 점검", "도어로크 점검"],
+    ans: 4,
+    exp: "도어로크(Door Lock)는 각 층 승강장 출입문에 설치되어 있으며, 피트(승강로 하부)에서 점검하는 사항이 아닙니다. 피트에서는 파이널 리밋스위치, 이동케이블, 배수구, 완충기 등을 점검합니다."
+  },
+  {
+    q: "권상 도르래·풀리 또는 드럼의 피치직경과 로프(벨트)의 공칭 직경 사이의 비율은 로프(벨트)의 가닥수와 관계없이 몇 배 이상이어야 하는가?(단, 주택용 엘리베이터는 제외한다.)",
+    opts: ["36", "40", "46", "50"],
+    ans: 2,
+    exp: "주택용 엘리베이터를 제외한 일반 엘리베이터에서 권상 도르래·풀리·드럼의 피치직경과 로프의 공칭직경 비율은 최소 40배 이상이어야 합니다."
+  },
+  {
+    q: "균형추의 중량을 결정하는 계산식은?(단, 여기서 L은 정격하중, F는 오버밸런스율이다.)",
+    opts: ["균형추의 중량=카 자체하중+(L×F)", "균형추의 중량=카 자체하중+(L+F)", "균형추의 중량=카 자체하중+(L-F)", "균형추의 중량=카 자체하중+(L/F)"],
+    ans: 1,
+    exp: "균형추 중량 = 카 자체하중 + (정격하중 × 오버밸런스율). 오버밸런스율(F)은 보통 0.4~0.5 (40~50%)로 설정하여 균형추가 카와 정격하중의 중간 정도 무게를 갖도록 합니다."
+  },
+  {
+    q: "권동식(확동구동식)과 비교하여 트랙션식(마찰구동식) 권상기의 특징에 대한 설명으로 옳지 않은 것은?",
+    opts: ["주 로프의 미끄러짐이나 주 로프 및 도르래에 마모가 거의 일어나지 않는다.", "균형추를 사용하기 때문에 소요동력이 작아진다.", "와이어로프의 안전율이 확보되면 승강 행정에는 제한이 없다.", "여러 가지 장점이 있어 저속에서 초고속까지 넓게 사용되고 있다."],
+    ans: 1,
+    exp: "트랙션식(마찰구동식)은 마찰력으로 구동되므로 로프와 도르래 사이에 미끄러짐이 발생할 수 있고, 이로 인한 마모도 발생합니다. ②③④는 트랙션식의 올바른 특징입니다."
+  },
+  {
+    q: "에스컬레이터의 경사도는 기본적으로 30°를 초과하지 않아야 하는데 특별한 경우 경사도를 35°까지 증가시킬 수 있다. 이 경우 공칭속도는 몇 [m/s] 이하이여야 하는가?(단, 층고는 6[m]이하 이다.)",
+    opts: ["0.5", "0.75", "1", "1.5"],
+    ans: 1,
+    exp: "에스컬레이터의 경사도를 35°까지 증가시킬 경우(층고 6m 이하), 공칭속도는 0.5[m/s] 이하여야 합니다. 경사가 급할수록 속도를 제한하여 안전을 확보합니다."
+  },
+  {
+    q: "주 로프에서 심강이란?",
+    opts: ["로프의 중심부를 구성하며 천연의 마를 사용한다.", "소선수를 말하며 합성섬유를 사용한다.", "제동력을 높이기 위해 소선에 기름을 먹인 것을 말한다.", "Z꼬임으로 되어 있는 것을 말한다."],
+    ans: 1,
+    exp: "심강(心綱, Core)은 로프의 중심부를 구성하는 것으로, 천연 마(삼, hemp)나 합성섬유 등을 사용합니다. 심강은 소선들을 지지하고 윤활유를 함유하여 내부 마찰을 줄이는 역할을 합니다."
+  },
+  {
+    q: "엘리베이터 제어방식 중 카의 실속도와 지령속도를 비교하여 사이리스터 점호각을 바꿔 유도전동기의 속도를 제어하는 방식은?",
+    opts: ["교류 1단속도제어", "교류 2단속도제어", "교류귀환제어", "가변전압 가변주파수 제어(VVVF)"],
+    ans: 3,
+    exp: "교류귀환제어(AC Feedback Control)는 카의 실제 속도와 목표 지령속도를 비교하여 사이리스터(thyristor)의 점호각을 변화시킴으로써 유도전동기의 속도를 제어하는 방식입니다."
+  },
+  {
+    q: "권상식 엘리베이터에서 주 로프의 미끄러짐 현상을 줄이는 방법으로 옳지 않은 것은?",
+    opts: ["권부각을 크게 한다.", "속도 변화율을 크게 한다.", "균형체인이나 균형로프를 설치한다.", "로프와 도르래 사이의 마찰계수를 크게 한다."],
+    ans: 2,
+    exp: "속도 변화율(가속도)을 크게 하면 로프에 더 큰 동적 하중이 가해져 미끄러짐이 증가합니다. 미끄러짐 방지를 위해서는 권부각 증가, 균형체인/로프 설치, 마찰계수 증가 등의 방법을 사용합니다."
+  },
+  {
+    q: "에스컬레이터의 구동체인이 규정 값 이상으로 늘어져 있을 경우에 나타나는 현상은?",
+    opts: ["브레이크가 작동하지 않는다.", "안전회로가 차단되어 구동되지 않는다.", "상승만 가능하다.", "하강만 가능하다."],
+    ans: 2,
+    exp: "에스컬레이터의 구동체인이 규정 이상으로 늘어지면 체인 이완 감지 안전장치가 작동하여 안전회로를 차단하고 에스컬레이터 구동이 정지됩니다. 이는 체인 이탈 등 심각한 사고를 예방하기 위한 안전 기능입니다."
+  },
+  {
+    q: "엘리베이터의 기계실 출입문 크기 기준으로 옳은 것은?",
+    opts: ["폭 0.6m 이상, 높이 1.7m 이상", "폭 0.7m 이상, 높이 1.8m 이상", "폭 0.8m 이상, 높이 1.9m 이상", "폭 0.9m 이상, 높이 2.0m 이상"],
+    ans: 2,
+    exp: "엘리베이터 기계실 출입문의 크기 기준은 폭 0.7m 이상, 높이 1.8m 이상입니다. 이는 유지보수 작업자가 안전하게 출입할 수 있는 최소 크기입니다."
+  },
+  {
+    q: "카의 상승과속방지장치에 대한 설명으로 틀린 것은?",
+    opts: [
+      "상승과속방지장치를 작동하기 위해 외부 에너지가 필요할 경우, 외부 에너지가 공급되지 않으면 엘리베이터는 정지 및 그 상태를 유지해야한다.(압축 스프링 방식 제외)",
+      "상승과속방지장치의 복귀를 위해서는 작업자가 승강로에 들어가서 직접 작업하도록 해야한다.",
+      "상승과속방지장치가 작동 후 복귀 후 엘리베이터가 정상 운행되기 위해서는 전문가(유지관리업자 등)의 개입이 요구되어야 한다.",
+      "상승과속방지장치는 빈 칸의 감속도가 정지단계 동안 1gn(중력가속도)을 초과하지 않아야 한다."
+    ],
+    ans: 2,
+    exp: "상승과속방지장치의 복귀 작업 시 작업자가 승강로에 들어갈 필요가 없어야 합니다. 안전을 위해 복귀 작업은 승강로 외부에서 가능하도록 설계되어야 합니다."
+  },
+  {
+    q: "점차작동형 비상정지장치에 대한 설명으로 옳지 않은 것은?",
+    opts: [
+      "레일을 죄는 힘이 동작 시부터 정지 시까지 일정한 것이 FGG형이다.",
+      "레일을 죄는 힘이 처음에는 약하고 하강함에 따라 강하다가 얼마 후 일정값에 도달하는 것이 FWC형이다.",
+      "구조가 간단하고 복구가 용이하기 때문에 대부분 FWC형을 사용한다.",
+      "점차작동형은 정격속도가 1[m/s]이상인 엘리베이터에 주로 사용한다."
+    ],
+    ans: 3,
+    exp: "대부분 FGG형(Flexible Guide Clamp)이 사용됩니다. FWC형은 제동력이 변화하는 특성 때문에 일반적으로 덜 사용됩니다. FGG형은 일정한 제동력을 발휘하여 과도한 감속을 방지합니다."
+  },
+  {
+    q: "기계실의 위치에 의한 엘리베이터 분류에서 기계실을 승강로의 아래쪽 방향에 설치하는 방식은?",
+    opts: ["기어드 방식", "횡인구동 방식", "베이스먼트 방식", "사이드머신 방식"],
+    ans: 3,
+    exp: "베이스먼트(Basement) 방식은 기계실을 승강로 하부(지하)에 설치하는 방식입니다. 건물 상부에 기계실을 설치하기 어려운 경우에 사용되며, 풀리와 로프를 이용해 카를 구동합니다."
+  },
+  {
+    q: "간접식 유압엘리베이터의 특징이 아닌 것은?",
+    opts: [
+      "부하에 의한 카 바닥의 빠짐이 비교적 작다.",
+      "비상정지장치가 필요하다.",
+      "실린더 설치를 위한 보호관이 필요하지 않다.",
+      "실린더의 점검이 용이하다."
+    ],
+    ans: 1,
+    exp: "간접식 유압엘리베이터는 로프나 체인을 통해 카를 구동하므로 직접식에 비해 카 바닥의 빠짐(침하)이 비교적 큽니다. 직접식이 카 바닥 빠짐이 작습니다. 간접식은 실린더가 지상에 있어 보호관 불필요, 점검 용이, 비상정지장치 필요 등의 특징이 있습니다."
+  },
+  {
+    q: "엘리베이터용 주행안내(가이드) 레일에 관한 사항으로 틀린 것은?",
+    opts: [
+      "엘리베이터의 정격하중에 관계가 있다.",
+      "대형 화물용 엘리베이터의 경우 하중을 적재할 때 발생되는 카의 회전 모멘트는 무시한다.",
+      "추락방지안전장치가 작동한 후에도 가이드 레일에는 좌굴이 없어야 한다.",
+      "레일 브래킷의 간격을 작게 하면 동일한 하중에 대하여 응력과 휨은 작아진다."
+    ],
+    ans: 2,
+    exp: "대형 화물용 엘리베이터는 편심 하중으로 인한 회전 모멘트가 크게 발생하므로 이를 반드시 고려해야 합니다. 무시하면 레일 설계가 부적절하여 안전사고로 이어질 수 있습니다."
+  },
+  {
+    q: "카가 정지하고 있지 않는 층의 문이 열리지 않도록 하고, 각 층의 문이 닫혀 있지 않으면 운전을 불가능하게 하는 장치는?",
+    opts: ["도어 인터로크", "도어 세이프티", "도어 오픈", "도어 클로저"],
+    ans: 1,
+    exp: "도어 인터로크(Door Interlock)는 카가 없는 층의 문이 열리지 않도록 잠그고, 모든 층의 문이 완전히 닫혀야만 엘리베이터가 운행되도록 하는 안전장치입니다."
+  },
+  {
+    q: "다음 로프 홈에 대한 설명으로 가장 옳지 않은 것은?",
+    opts: [
+      "V홈 – 가공이 쉽고 초기 마찰력도 우수하다.",
+      "포지티브 홈(나선형 홈) - 로프를 권동에 감기 때문에 고양정으로 사용하기에 유리하다.",
+      "언더컷 형 – 트랙션 능력이 커서 가장 많이 사용된다.",
+      "U홈 – 로프와의 면압이 적으므로 로프의 수명이 길어진다."
+    ],
+    ans: 2,
+    exp: "포지티브 홈(나선형 홈)은 권동(드럼)식에서 로프를 감는 방식의 홈이며, 권동식은 로프를 감기 때문에 행정 길이에 제한이 생겨 고양정에 불리합니다. 고양정에 유리한 것은 트랙션식입니다."
+  },
+  {
+    q: "승강로 최상층의 승강장 바닥면에서 승강로의 상부(기계실 바닥 슬래브 하부면)까지의 수직거리를 무엇이라고 하는가?",
+    opts: ["오버헤드", "꼭대기 틈새", "주행여유", "천장여유"],
+    ans: 1,
+    exp: "오버헤드(Overhead)는 최상층 승강장 바닥면에서 승강로 상부(기계실 슬래브 하부)까지의 수직거리입니다. 카 상부의 안전 공간 확보와 관련된 중요한 치수입니다."
+  },
+  {
+    q: "엘리베이터의 설치 환경과 교통량에 관한 설명이다. 옳지 않은 것은?",
+    opts: [
+      "대중교통이 발달한 중심상가지역의 사무용 건물에는 아침 출근시간의 교통량이 상대적으로 많다.",
+      "사무실이 밀집되어 있는 건물에는 점심시간이 같아서 정오시간의 교통량이 증가한다.",
+      "유연근무제, 시차출퇴근제의 확산은 출근시간의 교통량 집중도를 높였지만, 엘리베이터 하향방향의 교통량 집중은 감소시켰다.",
+      "병원의 경우는 일반 사무실과는 다르게 환자의 왕진 및 치료와 수술이 행해지는 오전시간에 교통량이 집중되거나, 또는 환자방문시간이나 교대근무가 발생하는 오후의 특정시간에 교통량이 집중될 수도 있다."
+    ],
+    ans: 3,
+    exp: "유연근무제·시차출퇴근제의 확산은 특정 시간대의 교통량 집중도를 오히려 낮춥니다(분산 효과). 또한 하향 교통량 집중 감소 여부는 복잡한 요인에 의해 결정되므로 이 설명은 부정확합니다."
+  },
+  {
+    q: "주차장치 중 다수의 운반기를 2열 혹은 그 이상으로 배열하여 순환 이동하는 방식은?",
+    opts: ["수직순환식", "다층순환식", "수평순환식", "승강기식"],
+    ans: 3,
+    exp: "수평순환식(Horizontal Circulation)은 다수의 운반기를 2열 이상으로 수평 배열하여 순환 이동시키는 주차 방식입니다. 바닥 면적이 넓은 지상 주차장에 주로 사용됩니다."
+  },
+  {
+    q: "블리드 오프 유압회로 방식의 특징이 아닌 것은?",
+    opts: [
+      "카의 기동 시 유량조정이 어렵다.",
+      "상승운전 시의 효율이 높다.",
+      "작동유의 온도(점도) 변화 및 압력 변화 등의 영향을 받기 쉽다.",
+      "기동·정지 시 효과가 적다."
+    ],
+    ans: 2,
+    exp: "블리드 오프(Bleed-off) 방식은 필요 이상의 유량을 탱크로 되돌리는 방식으로, 초과 유량이 발생하여 에너지 손실이 크고 상승운전 시 효율이 낮습니다. ①③④는 블리드 오프 방식의 올바른 특징입니다."
+  },
+  {
+    q: "에스컬레이터를 배치할 경우 고려할 사항 중 틀린 것은?",
+    opts: [
+      "바닥 점유 면적은 되도록 크게 배치한다.",
+      "건물의 정면 출입구와 엘리베이터 설치 위치와의 중간이 좋다.",
+      "백화점일 경우에는 가장 눈에 띄기 쉬운 위치가 좋다.",
+      "사람의 움직임이 많은 곳에 설치 되어야 한다."
+    ],
+    ans: 1,
+    exp: "에스컬레이터 배치 시 바닥 점유 면적은 가능한 작게 해야 합니다. 에스컬레이터는 상당한 공간을 차지하므로 공간 효율을 높이기 위해 최소한의 면적을 사용하는 것이 좋습니다."
+  },
+  {
+    q: "소형 화물형 엘리베이터의 안전기준에 따라 카와 승강장 문과의 거리는 몇 [mm] 이하여야 하는가?",
+    opts: ["10", "20", "30", "40"],
+    ans: 2,
+    exp: "소형 화물형 엘리베이터의 카와 승강장 문 사이의 거리는 20[mm] 이하여야 합니다. 이는 화물이 틈새에 끼이는 것을 방지하고 안전한 화물 이송을 위한 기준입니다."
+  },
+  {
+    q: "유압식 엘리베이터의 유압 제어 및 안전장치와 관련하여 릴리프 밸브는 압력을 전 부하 압력의 몇 [%] 까지 제한하도록 맞추어 조절되어야 하는가?",
+    opts: ["125", "130", "135", "140"],
+    ans: 4,
+    exp: "유압식 엘리베이터의 릴리프 밸브(Relief Valve)는 시스템 압력을 전 부하 압력의 140[%]까지 제한하도록 설정해야 합니다. 이는 과압으로 인한 유압 시스템 손상을 방지하기 위한 안전 기준입니다."
+  },
+  {
+    q: "카 내부에 있는 사람에 의한 카 문의 개방을 제한하기 위해 카가 운행 중일 때, 카 문의 개방은 몇 [N] 이상의 힘이 요구되어야 하는가?(단, 잠금해제구간 밖에 있을 때는 제외한다.)",
+    opts: ["30", "50", "150", "300"],
+    ans: 3,
+    exp: "잠금해제구간 내에서 운행 중인 카의 문을 내부에서 개방하려면 150[N] 이상의 힘이 필요합니다. 이는 승객이 의도치 않게 문을 열어 사고가 발생하는 것을 방지하기 위한 기준입니다."
+  },
+  {
+    q: "다음 중 유압식 엘리베이터가 주로 이용되는 장소의 조건으로 거리가 먼 것은?",
+    opts: [
+      "저층의 맨션에서 시가지 때문에 일광 제한과 사선 제한의 규제가 있을 경우",
+      "중심상가에 위치한 10층 상당의 업무용 빌딩에 엘리베이터를 설치할 경우",
+      "공원 등에서 건물을 세울 시 높이 제한이 엄격한 경우",
+      "대용량이고 승강 행정이 짧은 화물용 엘리베이터로 이용될 경우"
+    ],
+    ans: 2,
+    exp: "유압식 엘리베이터는 저층(주로 5층 이하)에 적합합니다. 10층 상당의 업무용 빌딩은 유압식보다 로프식(트랙션식)이 적합합니다. 유압식은 기계실 위치 자유도가 높고, 높이 제한이 있는 경우나 저층 화물용으로 적합합니다."
+  },
+  {
+    q: "승강기 설비계획을 할 때 고려해야 할 사항에 해당되지 않는 것은?",
+    opts: [
+      "교통량 계산을 하여 그 건물의 교통수요에 적합하고 충분한 대수일 것",
+      "이용자의 대기시간이 허용치 이하가 되도록 고려할 것",
+      "여러 대를 설치할 경우 가능한 건물 가운데로 배치할 것",
+      "용도에 관계없이 반드시 서비스 층의 분할을 적용할 것"
+    ],
+    ans: 4,
+    exp: "서비스 층의 분할(Zone 방식)은 건물의 용도, 규모, 층수에 따라 필요한 경우에만 적용하는 것이 맞습니다. 용도에 관계없이 반드시 서비스 층 분할을 적용해야 하는 것은 아닙니다."
+  },
+  {
+    q: "엘리베이터 운전제어 중 전기적 비상운전 제어에 관한 설명으로 틀린 것은?",
+    opts: [
+      "비상운전 제어 시 카 속도는 0.30[m/s] 이하이어야 한다.",
+      "전기적 비상운전은 버튼의 순간적인 누름에 의해서도 작동되어야 한다.",
+      "전기적 비상운전 스위치는 파이널 리밋 스위치를 무효화 시켜야 한다.",
+      "전기적 비상운전 스위치의 작동 후, 이 스위치에 의한 움직임을 제외한 모든 카 움직임은 방지되어야 한다."
+    ],
+    ans: 2,
+    exp: "전기적 비상운전은 버튼을 지속적으로 누르고 있는 동안에만 작동해야 합니다(연속 누름 방식). 순간적인 누름만으로 작동되면 의도치 않은 작동으로 인한 2차 사고 위험이 있습니다."
+  },
+  {
+    q: "엘리베이터가 '피난운전' 시 특정 안전장치를 제외하고는 기본적으로 모두 작동상태여야 한다. 여기서 제외되는 안전장치는 다음 중 무엇인가?",
+    opts: ["문닫힘 안전장치", "과부하 감지장치", "추락방지 안전장치", "상승과속 방지장치"],
+    ans: 2,
+    exp: "피난운전 시 과부하 감지장치는 작동에서 제외됩니다. 화재 등 비상 상황에서는 피난을 위해 정원 초과 상태에서도 운행이 필요하므로 과부하 감지장치를 무효화합니다. 나머지 안전장치는 피난운전 중에도 작동해야 합니다."
+  },
+  {
+    q: "엘리베이터 안전기준에 따라 소방구조용 엘리베이터의 기본요건으로 틀린 것은?",
+    opts: [
+      "소방구조용 엘리베이터의 운행속도는 1[m/s] 이상이어야 한다.",
+      "소방구조용 엘리베이터는 소방운전 시 모든 승강장의 출입구마다 정지할 수 있어야 한다.",
+      "소방구조용 엘리베이터는 소방관 접근 지정층에서 소방관이 조작하여 엘리베이터 문이 닫힌 이후부터 60초 이내에 가장 먼 층에 도착하여야 한다.",
+      "소방구조용 엘리베이터 출입구의 유효폭은 0.7[m] 이상으로 한다."
+    ],
+    ans: 4,
+    exp: "소방구조용 엘리베이터 출입구의 유효폭은 1.1[m] 이상이어야 합니다. 소방관이 장비를 착용한 채로 출입할 수 있도록 충분한 폭이 필요하므로 0.7m는 기준에 미달합니다."
+  },
+  {
+    q: "안전점검을 할 때 어떤 일정 기간을 두고서 행하는 점검은?",
+    opts: ["수시점검", "임시점검", "특별점검", "정기점검"],
+    ans: 4,
+    exp: "정기점검(定期點檢)은 일정 기간(월별, 분기별, 연간 등)을 정해 주기적으로 실시하는 점검입니다. 수시점검은 필요 시 수시로, 임시점검은 이상 발생 시, 특별점검은 특별한 상황에서 실시합니다."
+  },
+  {
+    q: "하인리히 재해 발생 5단계 중 3단계에 해당하는 것은?",
+    opts: ["불안전한 행동 또는 불안전한 상태", "사회적 환경 및 유전적 요소", "관리의 부재", "사고"],
+    ans: 1,
+    exp: "하인리히(Heinrich)의 재해 발생 5단계: 1단계-사회적 환경 및 유전적 요소, 2단계-개인적 결함(성격적 결함), 3단계-불안전한 행동 또는 불안전한 상태, 4단계-사고, 5단계-상해(재해). 3단계가 직접적인 사고 원인입니다."
+  },
+  {
+    q: "산업안전보건법령상 안전보건표지의 종류와 형태 중 그림과 같은 경고 표지는?(단, 바탕은 무색, 기본모형은 빨간색, 그림은 검은색이다.)\n※ 불꽃 형태의 그림이 표시된 경고표지",
+    opts: ["부식성물질 경고", "폭발성물질 경고", "산화성물질 경고", "인화성물질 경고"],
+    ans: 4,
+    exp: "인화성물질 경고 표지는 불꽃 모양의 그림으로 표시됩니다. 바탕 무색, 빨간색 삼각형 테두리, 검은색 불꽃 그림으로 구성되어 인화성 물질의 위험을 경고합니다."
+  },
+  {
+    q: "전기적 불꽃 또는 아크에 의한 화상의 우려가 높은 고압이상의 충전전로작업에 근로자를 종사시키는 경우에는 어떠한 성능을 가진 작업복을 착용시켜야 하는가?",
+    opts: ["방충처리 또는 방수성능을 갖춘 작업복", "방염처리 또는 난연성능을 갖춘 작업복", "방청처리 또는 난연성능을 갖춘 작업복", "방수처리 또는 방청성능을 갖춘 작업복"],
+    ans: 2,
+    exp: "고압 충전전로 작업 시 전기적 불꽃(아크)으로 인한 화상 위험이 있으므로 방염처리 또는 난연성능을 갖춘 작업복을 착용해야 합니다. 난연성 작업복은 불꽃이 튀어도 쉽게 연소되지 않아 화상을 방지합니다."
+  },
+  {
+    q: "재해의 직접원인인 것은?",
+    opts: ["안전지식의 부족", "안전수칙의 오해", "작업기준의 불명확", "복장, 보호구의 결함"],
+    ans: 4,
+    exp: "재해의 직접원인은 불안전한 행동(인적 요인)과 불안전한 상태(물적 요인)입니다. 복장·보호구의 결함은 불안전한 상태에 해당하여 직접원인입니다. 안전지식 부족, 안전수칙 오해, 작업기준 불명확은 간접원인(기초원인)에 해당합니다."
+  },
+  {
+    q: "기어 전동의 특징으로 옳지 않은 것은?",
+    opts: ["동력전달의 손실이 적다.", "좁은 공간의 동력전달에 사용한다.", "긴 축간거리의 동력전달에 적합하다.", "튼튼하고 오래 사용이 가능하다."],
+    ans: 3,
+    exp: "기어 전동은 짧은 축간거리의 동력전달에 적합합니다. 긴 축간거리의 동력전달에는 벨트, 체인, 샤프트 등이 더 적합합니다. 기어는 정확한 속도비, 높은 효율, 내구성이 특징이지만 축 간 거리가 제한적입니다."
+  },
+  {
+    q: "트랙션비(Traction Ratio)에 대한 설명으로 틀린 것은?",
+    opts: [
+      "트랙션비의 값이 낮아질수록 트랙션 능력은 좋아진다.",
+      "트랙션비의 값이 커질수록 전동기의 출력은 낮아질 수 있다.",
+      "카 측 로프가 매달고 있는 중량과 균형추 측 로프가 매달고 있는 중량의 비를 말한다.",
+      "트랙션비의 계산 시는 적재하중, 카 자중, 로프 중량, 오버밸런스율 등을 고려하여야 한다."
+    ],
+    ans: 2,
+    exp: "트랙션비가 커질수록 카 측과 균형추 측의 하중 차이가 커져 전동기가 더 많은 일을 해야 하므로 전동기 출력이 높아집니다(낮아지는 것이 아님). 트랙션비는 1에 가까울수록 이상적이며 전동기 출력이 최소화됩니다."
+  },
+  {
+    q: "다음 중 버니어캘리퍼스로 측정할 수 없는 것은?",
+    opts: ["구멍의 내경", "구멍의 깊이", "축의 편심량", "공작물의 두께"],
+    ans: 3,
+    exp: "버니어캘리퍼스(Vernier Calipers)로는 외경, 내경, 깊이, 두께 등을 측정할 수 있습니다. 그러나 축의 편심량(runout)은 다이얼 게이지와 V블록 등을 사용하여 측정해야 합니다."
+  },
+  {
+    q: "두 축이 만나지도 않고, 평행하지도 않는 기어는?",
+    opts: ["웜과 웜 기어", "베벨 기어", "헬리컬 기어", "평 기어"],
+    ans: 1,
+    exp: "웜과 웜 기어는 두 축이 공간에서 꼬인 관계(엇갈린 축)로 만나지도 않고 평행하지도 않습니다. 베벨 기어는 교차 축, 헬리컬/평 기어는 평행 축에 사용됩니다."
+  },
+  {
+    q: "다음 중 면 접촉을 하는 미끄럼짝은?",
+    opts: ["실린더와 피스톤", "체인과 휠", "볼트와 너트", "랙과 피니언"],
+    ans: 1,
+    exp: "실린더와 피스톤은 원통면 전체에서 면 접촉(surface contact)을 하는 미끄럼짝입니다. 체인과 휠은 점 접촉, 볼트와 너트는 나사면 접촉, 랙과 피니언은 선 접촉입니다."
+  },
+  {
+    q: "축을 지지하여 움직이는 부분 사이의 마찰을 줄여주는 기계요소의 하나로, 회전이나 왕복운동을 하는 축을 일정한 위치에서 지지하여 자유롭게 움직이게 하는 기계장치는?",
+    opts: ["나사", "키", "베어링", "링크"],
+    ans: 3,
+    exp: "베어링(Bearing)은 축을 지지하면서 마찰을 최소화하여 회전이나 왕복운동을 부드럽게 하는 기계요소입니다. 볼베어링, 롤러베어링, 미끄럼베어링 등의 종류가 있습니다."
+  },
+  {
+    q: "캠기구에 대한 설명으로 옳은 것은?",
+    opts: [
+      "마찰 전동 기구에 비하여 간단한 운동만 가능하다.",
+      "종동절은 캠과 틀을 보호하는 역할을 한다.",
+      "링크 기구와 비교할 때 좁은 공간에서 복잡한 운동을 하는 것이 불편하다.",
+      "일반적으로 직접 접촉을 통하여 회전 운동을 직선왕복 운동으로 바꾸거나 또는 그 반대로 바꾸는 기구이다."
+    ],
+    ans: 4,
+    exp: "캠기구(Cam Mechanism)는 캠과 종동절이 직접 접촉하여 회전운동을 직선왕복운동으로 변환하거나 그 반대의 운동을 가능하게 합니다. 캠기구는 링크기구보다 좁은 공간에서 복잡한 운동이 가능합니다."
+  },
+  {
+    q: "재료의 기계적 성질을 잘못 설명한 것은?",
+    opts: [
+      "강도가 증가할수록 경도도 증가한다.",
+      "전연성은 잘 펴지거나 늘어나는 성질을 말한다.",
+      "일반적으로 경도가 증가하면 연신율은 감소한다.",
+      "인성이란 질길 정도를 말하며 인성이 크면 충격 하중에 강하다."
+    ],
+    ans: 1,
+    exp: "강도(strength)와 경도(hardness)는 항상 비례하지 않습니다. 예를 들어 납(Pb)은 경도가 낮지만, 일부 고무나 복합재료는 특정 강도는 있으나 경도가 낮을 수 있습니다. 강도와 경도는 독립적인 재료 특성으로 항상 비례 관계에 있지 않습니다."
+  },
+  {
+    q: "피드백제어계 중 물체의 위치, 방위, 자세 등의 기계적 변위를 제어량으로 하는 제어는?",
+    opts: ["프로그램제어", "프로세스제어", "자동조정", "서보기구"],
+    ans: 4,
+    exp: "서보기구(Servo Mechanism)는 물체의 위치, 방위, 자세 등 기계적 변위를 제어량으로 하는 피드백 제어계입니다. 엘리베이터의 정확한 위치 제어, 로봇 팔의 위치 제어 등에 사용됩니다."
+  },
+  {
+    q: "접점부분이 비활성 가스를 충전한 유리관 속에 봉입되어 있는 스위치로 코일에 흐르는 전류로 고속 동작을 하는 입력 기구는?",
+    opts: ["근접 스위치", "광전 스위치", "플로트레스 스위치", "리드 스위치"],
+    ans: 4,
+    exp: "리드 스위치(Reed Switch)는 비활성 가스가 봉입된 유리관 내에 자성체 접점이 들어있는 스위치입니다. 외부 자기장(코일의 전류)에 의해 접점이 개폐되며, 고속 동작이 가능하고 내구성이 높습니다."
+  },
+  {
+    q: "피드백 제어계의 제어장치에 속하지 않는 것은?",
+    opts: ["설정부", "조절부", "검출부", "제어대상"],
+    ans: 4,
+    exp: "피드백 제어계의 제어장치는 설정부(목표값 설정), 비교부, 조절부(제어 신호 처리), 조작부로 구성됩니다. 제어대상(피제어계)은 제어장치에 포함되지 않고, 제어장치로부터 신호를 받아 동작하는 대상입니다."
+  },
+  {
+    q: "4π/3 [rad]를 각도[°] 단위로 표시하면 얼마인가?",
+    opts: ["120°", "240°", "270°", "360°"],
+    ans: 2,
+    exp: "각도 변환: 4π/3 × (180°/π) = 4×180°/3 = 720°/3 = 240°. π[rad] = 180°이므로, 4π/3[rad] = 240°입니다."
+  },
+  {
+    q: "전압 220[V], 전류 20[A], 역률 0.6인 3상 회로의 전력은 약 몇 [kW]인가?",
+    opts: ["4.6", "4.8", "5.0", "5.2"],
+    ans: 1,
+    exp: "3상 전력 P = √3 × VL × IL × cosθ = √3 × 220 × 20 × 0.6 = 1.732 × 220 × 20 × 0.6 ≈ 4,572[W] ≈ 4.6[kW]"
+  },
+  {
+    q: "어떤 회로에 정현파 전압을 가하니 90° 위상이 뒤진 전류가 흘렀다면 이 회로의 부하는?",
+    opts: ["저항", "용량성", "무부하", "유도성"],
+    ans: 4,
+    exp: "전류가 전압보다 90° 위상이 뒤진(lagging) 경우는 순수 유도성(인덕턴스) 부하입니다. 용량성(캐패시턴스) 부하에서는 전류가 전압보다 90° 앞서고(leading), 저항 부하에서는 전류와 전압이 동위상입니다."
+  },
+  {
+    q: "어느 코일에 흐르는 전류가 0.1초 동안 1[A] 변화하여 6[V]의 기전력이 발생하였다. 이 코일의 자기 인덕턴스는 몇 [H]인가?",
+    opts: ["0.1", "0.6", "1.0", "1.2"],
+    ans: 2,
+    exp: "자기 유도 기전력: e = L × (di/dt). 따라서 L = e / (di/dt) = 6[V] / (1[A]/0.1[s]) = 6 / 10 = 0.6[H]"
+  },
+  {
+    q: "다음 그림의 논리회로와 같은 진리값을 NAND소자만으로 구성하여 나타내려면 NAND소자는 최소 몇 개가 필요한가?\n※ 그림: AND 게이트 1개와 NOT 게이트(인버터) 1개로 구성된 회로",
+    opts: ["1", "2", "3", "5"],
+    ans: 3,
+    exp: "AND 게이트는 NAND 2개로 구현(NAND + NOT), NOT 게이트는 NAND 1개로 구현(입력 단락). AND+NOT 구성은 총 NAND 3개가 필요합니다. (첫 번째 NAND로 AND의 반전, 두 번째 NAND로 재반전하여 AND 완성, 세 번째 NAND로 NOT 구현)"
+  },
+  {
+    q: "논리식 Y = X + X̄Y를 불 대수의 정리를 이용하여 간단히하면?",
+    opts: ["Y", "1", "0", "X+Y"],
+    ans: 4,
+    exp: "Y = X + X̄Y = X + Y (흡수 법칙의 변형). X + X̄Y = (X + X̄)(X + Y) = 1 × (X + Y) = X + Y. 따라서 X + X̄Y = X + Y입니다."
+  },
+  {
+    q: "그림과 같은 미끄럼줄 브리지가 R=10[kΩ], X=30[kΩ]에서 평형 되었다. L1과 L2의 합이 100[cm]일 때 L1의 길이[cm]는?\n※ 평형 조건: R/X = L1/L2",
+    opts: ["25", "33", "66", "75"],
+    ans: 1,
+    exp: "브리지 평형 조건: R/X = L1/L2 → 10/30 = L1/L2 → L1 = L2/3. L1 + L2 = 100이므로, L2/3 + L2 = 100 → 4L2/3 = 100 → L2 = 75[cm], L1 = 25[cm]"
+  },
+  {
+    q: "그림과 같은 단자 1, 2 사이의 계전기 접점회로 논리식은?\n※ 그림: a, b 접점이 병렬 연결 후 c 접점과 직렬, d 접점과 직렬, e 접점과 직렬",
+    opts: ["{(a+b)d+c}e", "{(ab+c)}d}+e", "{(a+b)c+d}e", "(ab+d)c+e"],
+    ans: 3,
+    exp: "계전기 접점회로에서 병렬 연결은 OR(+), 직렬 연결은 AND(·)로 표현됩니다. a와 b의 병렬: (a+b), 이것과 c의 직렬: (a+b)c, d와 직렬: (a+b)c+d... 순서에 따라 {(a+b)c+d}e가 됩니다."
+  },
+  {
+    q: "그림은 3개의 전압계를 사용하여 교류측정이 가능한 회로이다. 이 회로에서 부하의 소비전력을 구하면?\n※ 3전압계법: V1은 전체 전압, V2는 저항 R의 전압, V3는 부하 전압",
+    opts: ["P = (V1² - V2² - V3²) / (2R)", "P = (V2² - V1² - V3²) / (2R)", "P = (V1² + V2² - V3²) / (2R)", "P = (V3² - V1² - V2²) / (2R)"],
+    ans: 1,
+    exp: "3전압계법에서 부하 소비전력: P = (V1² - V2² - V3²) / (2R). 이 공식은 키르히호프 전압법칙과 코사인 법칙을 이용하여 유도됩니다. V1은 전체전압, V2는 표준저항 R의 전압, V3는 부하전압입니다."
+  }
+];
+
+let currentQ = 0;
+let userAnswers = new Array(60).fill(0);
+let timerInterval = null;
+let timeLeft = 3600;
+let studentName = '';
+let studentNum = '';
+let examStartTime = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startExam() {
+  studentNum = document.getElementById('inputNumber').value.trim();
+  studentName = document.getElementById('inputName').value.trim();
+  if (!studentNum || !studentName) {
+    alert('수험번호와 이름을 모두 입력해주세요.');
+    return;
+  }
+  userAnswers = new Array(60).fill(0);
+  currentQ = 0;
+  timeLeft = 3600;
+  examStartTime = new Date();
+  document.getElementById('headerUser').innerHTML = `<strong>${studentName}</strong> (${studentNum})`;
+  showScreen('examScreen');
+  renderQuestion();
+  renderQMap();
+  startTimer();
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      alert('시간이 종료되었습니다! 자동으로 제출됩니다.');
+      submitExam();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+  const s = (timeLeft % 60).toString().padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  const box = document.getElementById('timerBox');
+  if (timeLeft <= 300) box.classList.add('warning');
+  else box.classList.remove('warning');
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('qCounter').textContent = `문제 ${currentQ + 1} / 60`;
+  document.getElementById('qNum').textContent = `제 ${currentQ + 1} 문`;
+  document.getElementById('qText').innerHTML = q.q.replace(/\n/g, '<br>');
+  document.getElementById('qFigureNote').innerHTML = '';
+  const answered = userAnswers.filter(a => a > 0).length;
+  document.getElementById('progressBar').style.width = (answered / 60 * 100) + '%';
+  const opts = document.getElementById('qOptions');
+  opts.innerHTML = '';
+  const labels = ['①', '②', '③', '④'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (userAnswers[currentQ] === i + 1 ? ' selected' : '');
+    btn.innerHTML = `<span class="opt-num">${labels[i]}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick = () => selectAnswer(i + 1);
+    opts.appendChild(btn);
+  });
+  document.getElementById('btnPrev').disabled = currentQ === 0;
+  document.getElementById('btnNext').disabled = currentQ === 59;
+  renderQMap();
+}
+
+function selectAnswer(num) {
+  userAnswers[currentQ] = num;
+  renderQuestion();
+}
+
+function navigate(dir) {
+  const next = currentQ + dir;
+  if (next >= 0 && next < 60) {
+    currentQ = next;
+    renderQuestion();
+  }
+}
+
+function renderQMap() {
+  const grid = document.getElementById('qMapGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'q-dot' + (userAnswers[i] > 0 ? ' answered' : '') + (i === currentQ ? ' current' : '');
+    d.textContent = i + 1;
+    d.onclick = () => { currentQ = i; renderQuestion(); };
+    grid.appendChild(d);
+  }
+}
+
+function confirmSubmit() {
+  const unanswered = userAnswers.filter(a => a === 0).length;
+  if (unanswered > 0) {
+    if (!confirm(`아직 ${unanswered}문제가 답변되지 않았습니다.\n제출하시겠습니까?`)) return;
+  } else {
+    if (!confirm('모든 문제에 답변하였습니다. 제출하시겠습니까?')) return;
+  }
+  clearInterval(timerInterval);
+  submitExam();
+}
+
+function submitExam() {
+  clearInterval(timerInterval);
+  let correct = 0;
+  const wrong = [];
+  QUESTIONS.forEach((q, i) => {
+    if (userAnswers[i] === q.ans) {
+      correct++;
+    } else {
+      wrong.push(i);
+    }
+  });
+  const score = Math.round(correct / 60 * 100);
+  const passed = score >= 60;
+  const elapsed = Math.floor((new Date() - examStartTime) / 1000);
+  const em = Math.floor(elapsed / 60);
+  const es = elapsed % 60;
+
+  // Save result
+  saveResult({
+    date: new Date().toLocaleString('ko-KR'),
+    name: studentName,
+    num: studentNum,
+    correct, score, passed,
+    elapsed: `${em}분 ${es}초`,
+    answers: [...userAnswers]
+  });
+
+  // Show result screen
+  document.getElementById('resultName').textContent = `${studentName} (${studentNum})`;
+  document.getElementById('scoreBig').innerHTML = `${correct}<span> / 60</span>`;
+  document.getElementById('scoreDetail').textContent = `점수: ${score}점 | 소요시간: ${em}분 ${es}초`;
+  document.getElementById('passBadge').innerHTML = `<span class="pass-badge ${passed ? 'pass' : 'fail'}">${passed ? '✅ 합격' : '❌ 불합격'}</span>`;
+  document.getElementById('statCorrect').textContent = correct;
+  document.getElementById('statWrong').textContent = 60 - correct;
+  document.getElementById('statScore').textContent = score + '점';
+
+  // Wrong answers
+  const wrongSec = document.getElementById('wrongSection');
+  if (wrong.length === 0) {
+    wrongSec.innerHTML = '<h3>오답 풀이</h3><p style="color:#276749;padding:20px 0;font-size:1.05rem;">🎉 모든 문제를 맞혔습니다!</p>';
+  } else {
+    let html = `<h3>오답 풀이 (${wrong.length}문제)</h3>`;
+    const labels = ['①', '②', '③', '④'];
+    wrong.forEach(i => {
+      const q = QUESTIONS[i];
+      html += `<div class="wrong-card">
+        <div class="wc-num">제 ${i+1} 문</div>
+        <div class="wc-q">${q.q.replace(/\n/g,'<br>')}</div>
+        <div class="wc-opts">`;
+      q.opts.forEach((opt, oi) => {
+        let cls = '';
+        if (oi + 1 === userAnswers[i]) cls = ' my-ans';
+        if (oi + 1 === q.ans) cls = ' correct-ans';
+        html += `<div class="wc-opt${cls}">${labels[oi]} ${opt}${oi+1===userAnswers[i] && userAnswers[i]!==q.ans ? ' ← 내 답' : ''}${oi+1===q.ans ? ' ← 정답' : ''}</div>`;
+      });
+      html += `</div>
+        <div class="explanation"><div class="explanation-label">💡 해설</div>${q.exp}</div>
+      </div>`;
+    });
+    wrongSec.innerHTML = html;
+  }
+  showScreen('resultScreen');
+}
+
+function saveResult(data) {
+  let history = JSON.parse(localStorage.getItem('elevatorExamHistory') || '[]');
+  history.unshift(data);
+  if (history.length > 100) history = history.slice(0, 100);
+  localStorage.setItem('elevatorExamHistory', JSON.stringify(history));
+}
+
+function showHistory() {
+  const history = JSON.parse(localStorage.getItem('elevatorExamHistory') || '[]');
+  const content = document.getElementById('historyContent');
+  if (history.length === 0) {
+    content.innerHTML = '<div class="history-empty">📭 저장된 성적 기록이 없습니다.<br>시험을 응시하면 자동으로 저장됩니다.</div>';
+  } else {
+    let html = '<div class="history-table"><table><thead><tr><th>날짜</th><th>이름</th><th>수험번호</th><th>맞은 문제</th><th>점수</th><th>소요시간</th><th>합격여부</th></tr></thead><tbody>';
+    history.forEach(r => {
+      html += `<tr>
+        <td>${r.date}</td>
+        <td>${r.name}</td>
+        <td>${r.num}</td>
+        <td>${r.correct} / 60</td>
+        <td>${r.score}점</td>
+        <td>${r.elapsed || '-'}</td>
+        <td><span class="${r.passed ? 'badge-pass' : 'badge-fail'}">${r.passed ? '합격' : '불합격'}</span></td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+    content.innerHTML = html;
+  }
+  showScreen('historyScreen');
+}
+
+function clearHistory() {
+  if (confirm('모든 성적 기록을 삭제하시겠습니까?')) {
+    localStorage.removeItem('elevatorExamHistory');
+    showHistory();
+  }
+}
+
+function retryExam() {
+  showScreen('loginScreen');
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (document.getElementById('examScreen').classList.contains('active')) {
+    if (e.key === 'ArrowRight') navigate(1);
+    if (e.key === 'ArrowLeft') navigate(-1);
+    if (e.key >= '1' && e.key <= '4') selectAnswer(parseInt(e.key));
+  }
+  if (document.getElementById('loginScreen').classList.contains('active')) {
+    if (e.key === 'Enter') startExam();
+  }
+});
+</script>
+</body>
+</html>
